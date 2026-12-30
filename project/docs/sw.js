@@ -1,4 +1,4 @@
-const cacheName='mjw-vcbd6f19f06378890e4900b0928554bc1'
+const cacheName='mjw-v26176a91318885c21f5822ea954c9661'
 const assets=['./','./index.html','./style.css','./manifest.webmanifest','./192.png','./512.png','./app.bin']
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets)))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mjw-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>clients.claim()))
