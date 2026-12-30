@@ -36,16 +36,44 @@ const server=require('http').createServer((req,res)=>{
  await tap('가타카나');await tap('쓰기')
  await p.tap('canvas')
  await p.waitForFunction(()=>document.querySelector('canvas').getContext('2d').getImageData(290,290,20,20).data.some(x=>x))
- await tap('정답 보기');assert.equal(await p.innerText('#answer'),'ア')
+ await tap('정답 보기');assert.equal(await p.locator('#answer path').count(),2)
  console.log('height',await p.evaluate(()=>document.body.scrollHeight))
  await tap('단어');await tap('정답 보기');assert.equal(await p.innerText('#answer'),'みず · 물')
  await tap('외웠어요');assert.equal(await p.innerText('#question'),'山')
  await p.context().setOffline(true)
  await p.reload()
  await login(key);await p.waitForSelector('#study')
+ await tap('쓰기')
+ await tap('채점하기')
+ await p.getByText('한 획씩 선을 그어 주세요.').waitFor()
+ await p.addScriptTag({content:fs.readFileSync('src/recognize.js','utf8')})
+ const results=await p.evaluate(async()=>{
+  const data=(await (await fetch('./kana-strokes.json')).json()).kana
+  const examples=train(data), failures=[]
+  for(const [letter,{strokes}] of Object.entries(data)){
+   const lines=strokes.map(s=>sample(s.path).map(([x,y])=>[4*x+.2*y+20,4.3*y+40]))
+   const check=(input,expected)=>{
+    const message=recognize(input,letter,examples)
+    if(!message.startsWith(expected))failures.push([letter,expected,message])
+   }
+   check(lines,'정답')
+   check([lines[0].slice().reverse(),...lines.slice(1)],'방향')
+   if(lines.length>1)check([lines[1],lines[0],...lines.slice(2)],'획순')
+   const other=letter==='あ'?'い':'あ'
+   if(recognize(lines,other,examples).startsWith('정답'))failures.push([letter,'오답'])
+  }
+  const canvas=document.querySelector('canvas'),r=canvas.getBoundingClientRect()
+  for(const s of data['あ'].strokes){
+   sample(s.path).forEach(([x,y],i)=>canvas.dispatchEvent(new PointerEvent(i===0?'pointerdown':i===23?'pointerup':'pointermove',{pointerId:1,clientX:r.left+x*r.width/109,clientY:r.top+y*r.height/109})))
+  }
+  return [Object.keys(data).length,failures]
+ })
+ assert.deepEqual(results,[92,[]])
+ await tap('채점하기')
+ await p.getByText('정답입니다! 모양과 획순이 맞아요.').waitFor()
+ await tap('한 획 취소')
+ await tap('채점하기')
+ assert.match(await p.innerText('#answer'),/획수/)
  console.log('passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())
-
-
-

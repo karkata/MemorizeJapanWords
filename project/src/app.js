@@ -8,36 +8,101 @@ main.insertAdjacentHTML('beforeend',`
 <div class="row"><strong></strong><button id="play">▶ 발음 듣기</button></div>
 <div id="question" lang="ja"></div>
 <canvas width="600" height="600" aria-label="손글씨 연습장"></canvas>
-<button id="clear">지우기</button>
-<div id="answer"></div>
+<div id="tools"><button id="undo">한 획 취소</button><button id="clear">지우기</button></div>
+<button id="check" class="primary">채점하기</button><div id="answer" aria-live="polite"></div>
 <div role="status"></div>
 <button id="show" class="primary">정답 보기</button>
 <div id="grade"><button>다시 연습</button><button class="primary">외웠어요</button></div>
-</section>`)
+</section>
+<small id="credit" hidden>획순 자료 · <a href="https://github.com/funclosure/kanakana-strokes">KanjiVG / Ulrich Apel · Kanakana</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></small>`)
 const $=s=>document.querySelector(s)
 const canvas=$('canvas'), pen=canvas.getContext('2d')
 pen.lineWidth=16
 pen.lineCap='round'
-pen.strokeStyle='#163f40'
 function point(e){
  const rect=canvas.getBoundingClientRect()
  return [(e.clientX-rect.left)*600/rect.width,(e.clientY-rect.top)*600/rect.height]
 }
-canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId)
- pen.beginPath()
- const [x,y]=point(e)
- pen.moveTo(x+0.1,y)
- pen.lineTo(...point(e))
- pen.stroke()
-}
-canvas.onpointermove=e=>{
- if(canvas.hasPointerCapture(e.pointerId)&&e.buttons){
-  pen.lineTo(...point(e))
+const lines=[]
+let active=null,model
+const shapes=await (await fetch('./kana-strokes.json')).json()
+function redraw(highlight=-1){
+ pen.clearRect(0,0,600,600)
+ for(const [index,line] of lines.entries()){
+  pen.strokeStyle=index===highlight?'#cf4527':'#163f40'
+  pen.beginPath()
+  pen.moveTo(line[0][0]+.1,line[0][1])
+  for(const p of line)pen.lineTo(...p)
   pen.stroke()
  }
 }
-$('#clear').onclick=()=>pen.clearRect(0,0,600,600)
+function resetResult(){
+ $('#answer').replaceChildren()
+ $('#answer').className=''
+ $('#grade').hidden=true
+ $('#show').hidden=false
+ $('#check').hidden=false
+}
+canvas.onpointerdown=e=>{
+ if(active!==null||e.button!==0)return
+ resetResult()
+ active=e.pointerId
+ canvas.setPointerCapture(active)
+ lines.push([point(e)])
+ redraw()
+}
+canvas.onpointermove=e=>{
+ if(e.pointerId!==active)return
+ lines.at(-1).push(point(e))
+ redraw()
+}
+canvas.onpointerup=e=>{
+ if(e.pointerId!==active)return
+ lines.at(-1).push(point(e))
+ active=null
+ redraw()
+}
+canvas.onlostpointercapture=e=>{
+ if(e.pointerId===active){active=null;lines.pop();redraw()}
+}
+$('#undo').onclick=()=>{
+ active=null
+ lines.pop()
+ redraw()
+ resetResult()
+}
+$('#clear').onclick=()=>{
+ lines.length=0
+ $('#undo').click()
+}
+function example(){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 109 109')
+ svg.setAttribute('aria-label',solution+' 획순')
+ shapes.kana[solution].strokes.forEach(({path,start},i)=>{
+  const stroke=document.createElementNS(svg.namespaceURI,'path')
+  stroke.setAttribute('d',path)
+  stroke.setAttribute('pathLength','1')
+  stroke.style.animationDelay=i*.75+'s'
+  svg.append(stroke)
+  const label=document.createElementNS(svg.namespaceURI,'text')
+  label.setAttribute('x',start[0])
+  label.setAttribute('y',start[1])
+  label.textContent=i+1
+  svg.append(label)
+ })
+ return svg
+}
+$('#check').onclick=()=>{
+ model??=train(shapes.kana)
+ const message=recognize(lines,solution,model,index=>redraw(index))
+ $('#answer').textContent=message
+ if(message.startsWith('정답')){
+  $('#answer').className='correct'
+  $('#grade').hidden=false
+  $('#show').hidden=$('#check').hidden=true
+ }
+}
 $('#lock').onclick=()=>location.reload()
 let tab=0, writing=false, deck, total, solution, sound
 function start(){
@@ -65,14 +130,12 @@ function render(){
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',tab===i))
  document.querySelectorAll('#modes button').forEach((b,i)=>b.setAttribute('aria-pressed',writing===!!i))
  $('#modes').hidden=tab===2
- $('#grade').hidden=true
- $('#show').hidden=false
  $('#show').textContent=deck.length?'정답 보기':'처음부터 연습'
  $('strong').textContent=(total-deck.length)+' / '+total+' 완료'
  $('#answer').textContent=''
  $('[role=status]').textContent=''
  $('#clear').click()
- canvas.hidden=$('#clear').hidden=!writing||!deck.length
+ canvas.hidden=$('#credit').hidden=$('#tools').hidden=$('#check').hidden=!writing||!deck.length
  $('#play').hidden=$('#shuffle').hidden=!deck.length
  const q=$('#question')
  q.className=writing||!deck.length?'small':tab===2?'word':''
@@ -85,7 +148,10 @@ function render(){
 $('#show').onclick=()=>{
  if(!deck.length)return start()
  $('#answer').textContent=solution
- $('#answer').className=writing?'sample':''
+ if(writing){
+  $('#answer').append(example())
+  $('#check').hidden=true
+ }
  $('#grade').hidden=false
  $('#show').hidden=true
 }
@@ -108,4 +174,3 @@ $('#play').onclick=()=>{
  speechSynthesis.speak(utterance)
 }
 start()
-

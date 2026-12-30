@@ -32,3 +32,18 @@ nav button,#grade button{flex:1;padding:0 4px}
 canvas{width:min(100%,32vh);display:block;margin:auto;touch-action:none;border:1px solid #bed1cb;border-radius:16px;background:linear-gradient(#dfe9e5,#dfe9e5) center/1px 100% no-repeat,linear-gradient(#dfe9e5,#dfe9e5) center/100% 1px no-repeat}
 [hidden]{display:none!important}
 @media(max-height:760px){main{margin-top:8px}header,.row{margin:4px 0}#answer:empty{min-height:12px}#study{padding-bottom:12px}}
+#study:has(canvas:not([hidden])) #answer{min-height:0;font-size:16px;margin:10px 0;color:#ab4120}
+#study #answer.correct{color:#155954}
+#check:not([hidden])~#show{background:none;color:#155954;min-height:42px}
+#answer svg{width:112px;vertical-align:middle;margin-left:12px;background:#f6f8f4;border-radius:12px}
+#answer path{fill:none;stroke:#155954;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .7s linear forwards}
+#answer text{font:bold 12px system-ui;fill:#b83922;stroke:white;stroke-width:2;paint-order:stroke}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){#answer path{animation:none;stroke-dashoffset:0}}
+#credit{display:block;text-align:center;font-size:11px;margin:10px 0}
+#credit a{color:inherit}
+@media(max-height:800px){
+ #study:has(canvas:not([hidden])) .row{margin:0}
+ #study:has(canvas:not([hidden])) #question{margin:4px 0}
+ #answer svg{width:86px}
+}
