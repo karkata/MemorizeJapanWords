@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f6ee">
+<title>하루 일본어</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./192.png">
+<link rel="stylesheet" href="./style.css">
+<main>
+<header><b><i lang="ja">あ</i> 하루 일본어</b><small>毎日の日本語</small></header>
+<section id="gate">
+<svg viewBox="0 0 440 190" aria-hidden="true" style="display:block;width:100%;background:#ffedd3">
+<circle cx="273" cy="87" r="61" fill="#fa7357"/>
+<path fill="#fffbef" d="M0 64h41q16-29 40-9 37-7 40 17h54v7H0M315 92h36q8-23 29-13 17-28 60-11v32H315"/>
+<path fill="#527b84" d="M20 184Q110 152 186 63h39Q312 153 420 184"/>
+<path fill="#fffdf4" d="M134 116l52-53h39l55 52-36-15 3 14-33-24-12 23-9-15-35 26 8-17z"/>
+<path fill="#87a89d" d="M0 103Q63 98 150 158T440 108v82H0"/>
+<path fill="#225854" d="M0 142Q60 118 181 164T440 132v58H0"/>
+<path fill="#123f43" d="M0 160Q100 186 217 173T440 154v36H0"/>
+<path stroke="#203d40" fill="none" stroke-width="2.5" d="M114 39q9-1 14 6 5-10 15-11m-52 17q6 0 10 5 3-7 11-8"/>
+</svg>
+<form>
+<h1>오늘도 한 걸음</h1>
+<p>비밀번호를 입력해 일본어 연습을 시작하세요.</p>
+<label for="pw">비밀번호</label>
+<input type="password" id="pw" autocomplete="current-password" required>
+<button class="primary">잠금 해제 →</button>
+<div role="alert" id="error"></div>
+</form>
+</section>
+</main>
+<script type="module">
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js')
+const form=document.querySelector('form')
+form.onsubmit=async event=>{
+ event.preventDefault()
+ const button=form.querySelector('button')
+ button.disabled=true
+ const error=document.querySelector('#error')
+ error.textContent='확인 중…'
+ try{
+  const response=await fetch('./app.bin')
+  if(!response.ok) throw Error()
+  const bytes=new Uint8Array(await response.arrayBuffer())
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(form.querySelector('input').value),'PBKDF2',false,['deriveKey'])
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt'])
+  const code=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.slice(28))
+  form.reset()
+  const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+  try {await import(url)} finally {URL.revokeObjectURL(url)}
+ }catch(e){
+  error.textContent=e.name==='OperationError'?'비밀번호를 확인해 주세요.':'앱을 열 수 없습니다. 연결과 브라우저를 확인해 주세요.'
+  button.disabled=false
+ }
+}
+</script>
+</html>
