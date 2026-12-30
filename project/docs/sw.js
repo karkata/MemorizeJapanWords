@@ -1,4 +1,4 @@
-const cacheName='mjw-v7406a55a6ffa5e51c616915d0a91ddb6'
+const cacheName='mjw-v061fbc0e3c4fb31fa2d585a2dce50980'
 const assets=['./','./index.html','./style.css','./manifest.webmanifest','./192.png','./512.png','./app.bin','./kana-strokes.json']
 self.oninstall=e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(assets.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mjw-')&&k!==cacheName).map(k=>caches.delete(k)))).then(()=>clients.claim()))

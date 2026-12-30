@@ -47,3 +47,24 @@ canvas{width:min(100%,32vh);display:block;margin:auto;touch-action:none;border:1
  #study:has(canvas:not([hidden])) #question{margin:4px 0}
  #answer svg{width:86px}
 }
+#range{max-width:58%;background:white;border:1px solid #d6dfd9;border-radius:12px;padding:10px;color:inherit;font:inherit}
+#steps,#modes,#actions{display:flex;gap:6px;align-items:center;justify-content:center}
+#steps{margin-bottom:12px}
+#steps button,#modes button{padding:0 3px;flex:1;min-height:42px;font-size:14px}
+#steps [aria-pressed=true]{background:#155954;color:white}
+#modes{background:#f1f4ee;border-radius:14px;margin-bottom:10px}
+#actions #back{min-width:72px}
+#question.learn{font-size:78px;line-height:1.2;margin:4px 0}
+#question.word{line-height:1.6;margin:8px 0}
+#hint{color:#48716c;margin:8px 0 14px;font-size:17px}
+#answer{font-size:16px;min-height:0}
+#answer svg{display:block;margin:10px auto;width:min(36vw,140px)}
+#answer:not(.correct){color:#ad3828}
+#choices,#stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+#choices button,#stats button{background:#eef4ef}
+#choices button{min-height:62px}
+dialog{width:min(94%,440px);border:none;border-radius:20px;color:inherit}
+dialog::backdrop{background:#163f4066}
+#close{float:right}
+#stats button{font-size:14px;padding:4px}
+@media(max-height:800px){#steps{margin-bottom:6px}#hint{font-size:14px;margin:4px 0 8px}canvas{width:min(100%,28vh)}}
